@@ -6,7 +6,7 @@ use vetis::{
     matcher::Matcher,
 };
 
-/// Proxy path
+/// FGCI hook
 pub struct FcgiHook {
     _config: FcgiHookConfig,
     matcher: Option<Box<dyn Matcher>>,
@@ -16,21 +16,16 @@ unsafe impl Send for FcgiHook {}
 unsafe impl Sync for FcgiHook {}
 
 impl FcgiHook {
-    /// Create a new dns hook with provided configuration
-    ///
-    /// # Arguments
-    ///
-    /// * `config` - The dns hook configuration
-    ///
-    /// # Returns
-    ///
-    /// * `FcgiHook` - The dns hook
+    /// Create a new FCGI hook with provided configuration
     pub fn new(config: FcgiHookConfig) -> Self {
         let matcher = config
             .matcher()
             .map(|matcher_config| matcher_config.boxed_matcher());
 
-        FcgiHook { matcher, _config: config }
+        FcgiHook {
+            matcher,
+            _config: config,
+        }
     }
 }
 
@@ -40,7 +35,11 @@ impl Hook for FcgiHook {
     }
 
     fn has_matches(&self, context: &Context) -> bool {
-        if let Some(matcher) = &self.matcher { matcher.is_match(context) } else { true }
+        if let Some(matcher) = &self.matcher {
+            matcher.is_match(context)
+        } else {
+            true
+        }
     }
 
     fn phase(&self) -> HookPhase {
@@ -48,8 +47,7 @@ impl Hook for FcgiHook {
     }
 
     fn matcher_mut(&mut self) -> Option<&mut Box<dyn Matcher>> {
-        self.matcher
-            .as_mut()
+        self.matcher.as_mut()
     }
 
     fn handle<'a>(

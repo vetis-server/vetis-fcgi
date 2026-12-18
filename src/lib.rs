@@ -23,10 +23,6 @@ pub struct HookConfigBuilder {
 
 impl HookConfigBuilder {
     /// Allow set a matcher
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
     pub fn matcher<M>(mut self, matcher: M) -> Self
     where
         M: MatcherConfig + Send + Sync + 'static,
@@ -36,29 +32,23 @@ impl HookConfigBuilder {
     }
 
     /// Allow set the target of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
     pub fn target(mut self, target: &str) -> Self {
         self.target = target.into();
         self
     }
 
     /// Build the `FcgiHookConfig` with the configured settings.
-    ///
-    /// # Returns
-    ///
-    /// * `VetisResult<FcgiHookConfig>` - The `FcgiHookConfig` with the configured settings.
     pub fn build(self) -> VetisResult<FcgiHookConfig> {
-        if self
-            .target
-            .is_empty()
-        {
-            return Err(VetisError::config(ConfigError::hook("Target cannot be empty")));
+        if self.target.is_empty() {
+            return Err(VetisError::config(ConfigError::hook(
+                "Target cannot be empty",
+            )));
         }
 
-        Ok(FcgiHookConfig { matcher: self.matcher, target: self.target })
+        Ok(FcgiHookConfig {
+            matcher: self.matcher,
+            target: self.target,
+        })
     }
 }
 
@@ -72,8 +62,7 @@ pub struct FcgiHookConfig {
 #[typetag::serde(name = "dns")]
 impl vetis::hook::HookConfig for FcgiHookConfig {
     fn matcher(&self) -> Option<&dyn MatcherConfig> {
-        self.matcher
-            .as_deref()
+        self.matcher.as_deref()
     }
 
     fn boxed_clone(&self) -> Box<dyn vetis::hook::HookConfig> {
@@ -87,19 +76,14 @@ impl vetis::hook::HookConfig for FcgiHookConfig {
 
 impl FcgiHookConfig {
     /// Creates a new `FcgiHookConfigBuilder` with default settings.
-    ///
-    /// # Returns
-    ///
-    /// * `FcgiHookConfigBuilder` - The builder.
     pub fn builder() -> HookConfigBuilder {
-        HookConfigBuilder { matcher: None, target: "http://localhost:8080".into() }
+        HookConfigBuilder {
+            matcher: None,
+            target: "http://localhost:8080".into(),
+        }
     }
 
     /// Returns the target of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - The target of the proxy path.
     pub fn target(&self) -> &str {
         &self.target
     }
