@@ -13,17 +13,26 @@ rust-version = "1.85.0"
 
 [features]
 default = ["runtime-tokio"]
-runtime-tokio = ["dep:tokio"]
+runtime-tokio = [
+  "dep:tokio",
+  "dep:fastcgi-client",
+  "fastcgi-client/tokio",
+  "vetis/multi-threaded",
+]
 
 [dependencies]
+bytes = "1.12.2"
 cel = "0.16.0"
-fastcgi-client = { version = "0.12.0" }
+fastcgi-client = { version = "0.12.0", optional = true }
 http = "1.6.0"
+http-body-util = { version = "0.1.3" }
+hyper = "1"
 hyper-body-utils = { version = "0.1.22", default-features = false }
 serde = { version = "1.0.230", features = ["derive", "rc"] }
 tokio = { version = "1.54.1", features = ["fs"], optional = true }
+tokio-stream = "0.1"
 typetag = "0.2.22"
-vetis = { version = "0.1.7" }
+vetis = { path = "../vetis/vetis", optional = true, default-features = false }
 
 [dev-dependencies]
 caramelo = "0.1.7"

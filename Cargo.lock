@@ -577,6 +577,8 @@ dependencies = [
  "futures-io",
  "futures-util",
  "thiserror",
+ "tokio",
+ "tokio-util",
  "tracing",
 ]
 
@@ -2148,6 +2150,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tokio-stream"
+version = "0.1.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3d06f0b082ba57c26b79407372e57cf2a1e28124f78e9479fe80322cf53420b"
+dependencies = [
+ "futures-core",
+ "pin-project-lite",
+ "tokio",
+]
+
+[[package]]
 name = "tokio-util"
 version = "0.7.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2155,6 +2168,7 @@ checksum = "e464cf451ba96ebfc6f9b6542f17ee8b8956e33f1e40d9690624e59d7a7f8a4b"
 dependencies = [
  "bytes",
  "futures-core",
+ "futures-io",
  "futures-sink",
  "libc",
  "pin-project-lite",
@@ -2347,8 +2361,6 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vetis"
 version = "0.1.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ac865aa51c82ccf8be8e2688b87b410705c318e6bfc2e478afb5691818dfa22"
 dependencies = [
  "cel",
  "compact_str",
@@ -2357,6 +2369,7 @@ dependencies = [
  "hyper",
  "hyper-body-utils",
  "papaya",
+ "rustls-pki-types",
  "serde",
  "thiserror",
  "time",
@@ -2368,6 +2381,7 @@ dependencies = [
 name = "vetis-fcgi"
 version = "0.1.0-beta.1"
 dependencies = [
+ "bytes",
  "caramelo",
  "cel",
  "compact_str",
@@ -2376,10 +2390,13 @@ dependencies = [
  "deboa-ws",
  "fastcgi-client",
  "http",
+ "http-body-util",
+ "hyper",
  "hyper-body-utils",
  "serde",
  "serde_yaml_ng",
  "tokio",
+ "tokio-stream",
  "typetag",
  "vetis",
  "vetis-tokio",
@@ -2388,8 +2405,6 @@ dependencies = [
 [[package]]
 name = "vetis-matchers"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50d08ff260b3c16b7bea7c1b1ad3067b7a7c822ae3e44d873942ecfc342b1a6f"
 dependencies = [
  "cel",
  "compact_str",

@@ -18,7 +18,8 @@ mod tests;
 /// Builder for creating `HookConfigBuilder` instances.
 pub struct HookConfigBuilder {
     matcher: Option<Box<dyn MatcherConfig>>,
-    target: Str,
+    gateway: Str,
+    directory: Str,
 }
 
 impl HookConfigBuilder {
@@ -31,23 +32,36 @@ impl HookConfigBuilder {
         self
     }
 
-    /// Allow set the target of the proxy path.
-    pub fn target(mut self, target: &str) -> Self {
-        self.target = target.into();
+    /// Allow set php-fpm address.
+    pub fn gateway(mut self, gateway: &str) -> Self {
+        self.gateway = gateway.into();
+        self
+    }
+
+    /// Allow set directory for php scripts.
+    pub fn directory(mut self, directory: &str) -> Self {
+        self.directory = directory.into();
         self
     }
 
     /// Build the `FcgiHookConfig` with the configured settings.
     pub fn build(self) -> VetisResult<FcgiHookConfig> {
-        if self.target.is_empty() {
+        if self.gateway.is_empty() {
             return Err(VetisError::config(ConfigError::hook(
-                "Target cannot be empty",
+                "Gateway cannot be empty",
+            )));
+        }
+
+        if self.directory.is_empty() {
+            return Err(VetisError::config(ConfigError::hook(
+                "Directory cannot be empty",
             )));
         }
 
         Ok(FcgiHookConfig {
             matcher: self.matcher,
-            target: self.target,
+            gateway: self.gateway,
+            directory: self.directory,
         })
     }
 }
@@ -56,10 +70,11 @@ impl HookConfigBuilder {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct FcgiHookConfig {
     matcher: Option<Box<dyn MatcherConfig>>,
-    target: Str,
+    gateway: Str,
+    directory: Str,
 }
 
-#[typetag::serde(name = "dns")]
+#[typetag::serde(name = "fcgi")]
 impl vetis::hook::HookConfig for FcgiHookConfig {
     fn matcher(&self) -> Option<&dyn MatcherConfig> {
         self.matcher.as_deref()
@@ -79,12 +94,28 @@ impl FcgiHookConfig {
     pub fn builder() -> HookConfigBuilder {
         HookConfigBuilder {
             matcher: None,
-            target: "http://localhost:8080".into(),
+            gateway: "127.0.0.1:9000".into(),
+            directory: "/www/sites/default".into(),
         }
     }
 
-    /// Returns the target of the proxy path.
-    pub fn target(&self) -> &str {
-        &self.target
+    /// Returns gateway for php scripts.
+    pub fn gateway(&self) -> &str {
+        &self.gateway
+    }
+
+    /// Returns a mutable reference of gateway for php scripts.
+    pub fn gateway_mut(&mut self) -> &mut str {
+        &mut self.gateway
+    }
+
+    /// Returns directory for php scripts.
+    pub fn directory(&self) -> &str {
+        &self.directory
+    }
+
+    /// Returns a mutable reference of directory for php scripts.
+    pub fn directory_mut(&mut self) -> &mut str {
+        &mut self.directory
     }
 }
