@@ -3,7 +3,7 @@
 use crate::tokio::FcgiHook;
 use serde::{Deserialize, Serialize};
 use vetis::{
-    Str, VetisHook, VetisResult,
+    Str, ToCompactString, VetisHook, VetisResult,
     errors::{ConfigError, VetisError},
     matcher::MatcherConfig,
 };
@@ -18,6 +18,8 @@ mod tests;
 /// Builder for creating `HookConfigBuilder` instances.
 pub struct HookConfigBuilder {
     matcher: Option<Box<dyn MatcherConfig>>,
+    index: Str,
+    split: Str,
     gateway: Str,
     directory: Str,
 }
@@ -29,6 +31,18 @@ impl HookConfigBuilder {
         M: MatcherConfig + Send + Sync + 'static,
     {
         self.matcher = Some(Box::new(matcher));
+        self
+    }
+
+    /// Allow set index file name.
+    pub fn index(mut self, index: &str) -> Self {
+        self.index = index.into();
+        self
+    }
+
+    /// Allow set split substring.
+    pub fn split(mut self, split: &str) -> Self {
+        self.split = split.into();
         self
     }
 
@@ -46,6 +60,12 @@ impl HookConfigBuilder {
 
     /// Build the `FcgiHookConfig` with the configured settings.
     pub fn build(self) -> VetisResult<FcgiHookConfig> {
+        if self.split.is_empty() {
+            return Err(VetisError::config(ConfigError::hook(
+                "Split substring cannot be empty",
+            )));
+        }
+
         if self.gateway.is_empty() {
             return Err(VetisError::config(ConfigError::hook(
                 "Gateway cannot be empty",
@@ -60,16 +80,30 @@ impl HookConfigBuilder {
 
         Ok(FcgiHookConfig {
             matcher: self.matcher,
+            index: self.index,
+            split: self.split,
             gateway: self.gateway,
             directory: self.directory,
         })
     }
 }
 
+fn default_index() -> Str {
+    "index.php".to_compact_string()
+}
+
+fn default_split() -> Str {
+    ".php".to_compact_string()
+}
+
 /// Configuration for a dns hook.
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct FcgiHookConfig {
     matcher: Option<Box<dyn MatcherConfig>>,
+    #[serde(default = "default_index")]
+    index: Str,
+    #[serde(default = "default_split")]
+    split: Str,
     gateway: Str,
     directory: Str,
 }
@@ -94,28 +128,50 @@ impl FcgiHookConfig {
     pub fn builder() -> HookConfigBuilder {
         HookConfigBuilder {
             matcher: None,
+            index: "index.php".into(),
+            split: ".php".into(),
             gateway: "127.0.0.1:9000".into(),
             directory: "/www/sites/default".into(),
         }
     }
 
+    /// Returns index filename.
+    pub fn index(&self) -> &Str {
+        &self.index
+    }
+
+    /// Returns a mutable reference of index filename.
+    pub fn index_mut(&mut self) -> &mut Str {
+        &mut self.index
+    }
+
+    /// Returns split.
+    pub fn split(&self) -> &Str {
+        &self.split
+    }
+
+    /// Returns a mutable reference of split.
+    pub fn split_mut(&mut self) -> &mut Str {
+        &mut self.split
+    }
+
     /// Returns gateway for php scripts.
-    pub fn gateway(&self) -> &str {
+    pub fn gateway(&self) -> &Str {
         &self.gateway
     }
 
     /// Returns a mutable reference of gateway for php scripts.
-    pub fn gateway_mut(&mut self) -> &mut str {
+    pub fn gateway_mut(&mut self) -> &mut Str {
         &mut self.gateway
     }
 
     /// Returns directory for php scripts.
-    pub fn directory(&self) -> &str {
+    pub fn directory(&self) -> &Str {
         &self.directory
     }
 
     /// Returns a mutable reference of directory for php scripts.
-    pub fn directory_mut(&mut self) -> &mut str {
+    pub fn directory_mut(&mut self) -> &mut Str {
         &mut self.directory
     }
 }
