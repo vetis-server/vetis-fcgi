@@ -85,15 +85,20 @@ impl Hook for FcgiHook {
                 .map(|matcher_config| matcher_config.boxed_matcher());
 
             if let Ok(addr) = self.config.gateway.parse::<SocketAddr>() {
-                let stream = TcpStream::connect(addr)
-                    .await
-                    .map_err(|e| VetisError::hook(e.to_string()))?;
+                let stream = TcpStream::connect(addr).await.map_err(|e| {
+                    VetisError::hook(format!("Could not connect to FastCGI host {}: {}", addr, e))
+                })?;
                 let client = Client::new_keep_alive_tokio(stream);
                 self.client = Some(Arc::new(RwLock::new(FcgiClient::Tcp(client))));
             } else {
                 let stream = UnixStream::connect(self.config.gateway.to_string())
                     .await
-                    .map_err(|e| VetisError::hook(e.to_string()))?;
+                    .map_err(|e| {
+                        VetisError::hook(format!(
+                            "Could not connect to FastCGI socket {}: {}",
+                            self.config.gateway, e
+                        ))
+                    })?;
                 let client = Client::new_keep_alive_tokio(stream);
                 self.client = Some(Arc::new(RwLock::new(FcgiClient::Unix(client))));
             }
@@ -128,12 +133,13 @@ impl Hook for FcgiHook {
                 return Err(VetisError::hook("FastCGI client is not started!"));
             };
 
+            let path = request.uri().path().to_string();
             let method = request.method().clone();
 
             let uri = if let Some(query) = request.uri().query() {
-                format!("{}?{}", request.uri().path(), query)
+                format!("{}?{}", path, query)
             } else {
-                request.uri().path().to_string()
+                path.clone()
             };
 
             let content_type = if let Some(header_value) = request.headers().get(CONTENT_TYPE)
@@ -164,6 +170,23 @@ impl Hook for FcgiHook {
                 directory.to_path_buf()
             };
 
+            let resource_and_path_info = path.split_once(&self.config.split.to_string());
+
+            let Some((resource, _path_info)) = resource_and_path_info else {
+                return Err(VetisError::hook("Missing script info"));
+            };
+
+            let virtual_resource = format!("{resource}.php");
+            let script_path = if let Some(resource_without_slash) = resource.strip_prefix("/") {
+                document_root.join(format!("{resource_without_slash}.php"))
+            } else {
+                document_root.join(&virtual_resource)
+            };
+
+            let Ok(full_path) = std::fs::canonicalize(&script_path) else {
+                return Err(VetisError::hook("Missing script path"));
+            };
+
             let mut params = Params::default()
                 .server_software("VeTiS")
                 .server_protocol(format!("{:?}", request.version()))
@@ -172,9 +195,9 @@ impl Hook for FcgiHook {
                 .content_type(content_type)
                 .content_length(content_length)
                 .document_root(document_root.to_string_lossy().to_string())
-                .script_name("")
-                .script_filename("".to_string())
-                .document_uri("");
+                .script_name(virtual_resource)
+                .script_filename(full_path.to_string_lossy().to_string())
+                .document_uri("/");
 
             if let Some(query_string) = request.uri().query() {
                 params = params.query_string(query_string.to_string());
@@ -214,7 +237,6 @@ impl Hook for FcgiHook {
 
             let stream = ReceiverStream::new(body_rx);
             let body = StreamBody::new(stream);
-
             let response = Some(res.body(hyper_body_utils::HttpBody::stream(body.into_stream())));
 
             Ok((request, response))
