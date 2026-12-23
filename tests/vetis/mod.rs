@@ -2,7 +2,7 @@
 mod tokio {
     use crate::common::CA_CERT;
     #[cfg(target_family = "unix")]
-    use crate::common::FpmInstance;
+    use crate::common::fpm::FpmInstance;
     use caramelo::{expect, matchers::eq};
     use deboa::{
         cert::{CertificateExt as _, ContentEncoding},
