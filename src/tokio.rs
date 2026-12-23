@@ -14,8 +14,10 @@ use http::{
 use http_body_util::{BodyExt, StreamBody};
 use hyper::body::Frame;
 use std::{io::Error, net::SocketAddr, ops::DerefMut, path::PathBuf, str::FromStr, sync::Arc};
+#[cfg(target_family = "unix")]
+use tokio::net::UnixStream;
 use tokio::{
-    net::{TcpStream, UnixStream},
+    net::TcpStream,
     sync::{RwLock, mpsc, oneshot},
 };
 use tokio_stream::wrappers::ReceiverStream;
@@ -84,6 +86,7 @@ impl Hook for FcgiHook {
                 .matcher()
                 .map(|matcher_config| matcher_config.boxed_matcher());
 
+            #[cfg(target_family = "unix")]
             if let Ok(addr) = self.config.gateway.parse::<SocketAddr>() {
                 let stream = TcpStream::connect(addr).await.map_err(|e| {
                     VetisError::hook(format!("Could not connect to FastCGI host {}: {}", addr, e))
@@ -101,6 +104,15 @@ impl Hook for FcgiHook {
                     })?;
                 let client = Client::new_keep_alive_tokio(stream);
                 self.client = Some(Arc::new(RwLock::new(FcgiClient::Unix(client))));
+            }
+
+            #[cfg(target_os = "windows")]
+            if let Ok(addr) = self.config.gateway.parse::<SocketAddr>() {
+                let stream = TcpStream::connect(addr).await.map_err(|e| {
+                    VetisError::hook(format!("Could not connect to FastCGI host {}: {}", addr, e))
+                })?;
+                let client = Client::new_keep_alive_tokio(stream);
+                self.client = Some(Arc::new(RwLock::new(FcgiClient::Tcp(client))));
             }
 
             Ok(())
