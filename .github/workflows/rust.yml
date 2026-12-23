@@ -41,12 +41,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends php8.5-fpm
-          echo "PHP_FPM_DIR=/usr/sbin/php-fpm8.5" >> "$GITHUB_ENV"
+          echo "PHP_FPM_BIN=/usr/sbin/php-fpm8.5" >> "$GITHUB_ENV"
 
       - name: Locate php-fpm (macOS)
         if: runner.os == 'macOS'
         run: |
-          echo "PHP_FPM_DIR=$(brew --prefix php@8.5)/sbin/php-fpm" >> "$GITHUB_ENV"
+          echo "PHP_FPM_BIN=$(brew --prefix php@8.5)/sbin/php-fpm" >> "$GITHUB_ENV"
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
