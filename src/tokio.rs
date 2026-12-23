@@ -35,6 +35,7 @@ type SharedClient = Arc<RwLock<FcgiClient>>;
 pub enum FcgiClient {
     /// Client over TCP
     Tcp(Client<TokioCompat<TcpStream>, KeepAlive>),
+    #[cfg(target_family = "unix")]
     /// Client over UDP
     Unix(Client<TokioCompat<UnixStream>, KeepAlive>),
 }
@@ -48,6 +49,7 @@ impl FcgiClient {
         }
     }
 
+    #[cfg(target_family = "unix")]
     /// Return UNIX sockets client
     pub fn get_unix_ref(&self) -> &Client<TokioCompat<UnixStream>, KeepAlive> {
         match self {
@@ -308,6 +310,7 @@ impl FcgiWorker {
                     .unwrap();
                 self.read_response(stream, head_tx, body_tx).await;
             }
+            #[cfg(target_family = "unix")]
             FcgiClient::Unix(client) => {
                 let stream = client
                     .execute_stream(FCGIRequest::new(params, io::empty()))
