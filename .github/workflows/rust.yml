@@ -57,7 +57,5 @@ jobs:
           tool: cargo-nextest
 
       - name: Run all tests
-        env:
-          PHP_FPM_DIR: php-fpm
         run: |
           cargo nextest run -j1 --no-fail-fast
