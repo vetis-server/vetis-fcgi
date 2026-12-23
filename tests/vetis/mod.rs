@@ -25,6 +25,7 @@ mod tokio {
     }
 
     #[tokio::test]
+    #[cfg(target_family = "unix")]
     async fn test_from_file() -> VetisTestResult<()> {
         std::env::var("PHP_FPM_BIN").expect("set PHP_FPM_BIN to php-fpm path");
 
